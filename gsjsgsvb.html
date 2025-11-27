@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel</title>
+<style>
+body { font-family: Arial, sans-serif; background:#f0f0f0; margin:0; }
+.admin-panel { max-width:800px; margin:20px auto; background:#fff; padding:20px; border-radius:8px; box-shadow:0 2px 5px rgba(0,0,0,0.2); }
+input, textarea { width:100%; padding:5px; margin-bottom:5px; box-sizing:border-box; }
+button { padding:5px 10px; margin-top:5px; cursor:pointer; }
+.product-item { border:1px solid #ccc; padding:5px; margin:5px 0; display:flex; justify-content: space-between; align-items:center; }
+</style>
+</head>
+<body>
+
+<div class="admin-panel">
+<h2>لوحة التحكم Admin</h2>
+
+<label>رقم WhatsApp:</label>
+<input id="waInput" placeholder="رقم WhatsApp">
+
+<h3>إضافة منتج</h3>
+<input id="prodName" placeholder="اسم المنتج">
+<input id="prodPrice" placeholder="السعر">
+<input id="prodDiscount" placeholder="خصم (%)">
+<input id="prodCategory" placeholder="الفئة">
+<textarea id="prodDesc" placeholder="الوصف"></textarea>
+<input type="file" id="prodImage">
+<button id="addProdBtn">إضافة المنتج</button>
+
+<h3>المنتجات الحالية</h3>
+<div id="adminProducts"></div>
+</div>
+
+<script>
+const API_URL = 'http://localhost:3000';
+let store = { products: [], whatsApp: "" };
+
+// ====== تسجيل الدخول ======
+const user = prompt("ادخل الايميل:");
+const pwd = prompt("ادخل كلمة السر:");
+if(user!=="admin" || pwd!=="admin"){ alert("خطأ في بيانات الدخول"); document.body.innerHTML="غير مصرح"; throw new Error("Unauthorized"); }
+
+// ====== تحميل البيانات ======
+async function loadData(){
+  try{
+    const res = await fetch(API_URL + '/products');
+    store = await res.json();
+    document.getElementById('waInput').value = store.whatsApp;
+    renderAdminProducts();
+  }catch(e){ console.log(e); }
+}
+
+// ====== تحديث رقم WhatsApp ======
+document.getElementById('waInput').addEventListener('change', async (e)=>{
+  const wa = e.target.value;
+  await fetch(API_URL + '/whatsapp', { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({whatsApp: wa}) });
+  alert('تم تحديث الرقم');
+});
+
+// ====== إضافة منتج ======
+document.getElementById('addProdBtn').addEventListener('click', async ()=>{
+  const name = document.getElementById('prodName').value;
+  const price = document.getElementById('prodPrice').value;
+  const discount = document.getElementById('prodDiscount').value;
+  const category = document.getElementById('prodCategory').value;
+  const description = document.getElementById('prodDesc').value;
+  const file = document.getElementById('prodImage').files[0];
+
+  if(!name || !price){ alert("اكتب اسم وسعر المنتج"); return; }
+
+  let imageData = "";
+  if(file){
+    const reader = new FileReader();
+    reader.onload = async function(e){
+      imageData = e.target.result;
+      await addProduct({name, price, discount, category, description, image: imageData});
+    };
+    reader.readAsDataURL(file);
+  } else {
+    await addProduct({name, price, discount, category, description, image: ""});
+  }
+});
+
+async function addProduct(prod){
+  const res = await fetch(API_URL + '/products', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(prod) });
+  const data = await res.json();
+  if(data.success){ loadData(); alert("تم إضافة المنتج"); }
+}
+
+// ====== عرض المنتجات ======
+function renderAdminProducts(){
+  const container = document.getElementById('adminProducts');
+  container.innerHTML = "";
+  store.products.forEach(p=>{
+    const div = document.createElement('div');
+    div.className='product-item';
+    div.innerHTML = `<span>${p.name} - ${p.category||'-'} - ${p.price} جنيه</span>
+      <button onclick="deleteProduct(${p.id})">حذف</button>`;
+    container.appendChild(div);
+  });
+}
+
+// ====== حذف منتج ======
+async function deleteProduct(id){
+  if(!confirm("متأكد تحذف المنتج؟")) return;
+  const res = await fetch(API_URL + '/products/' + id, { method:'DELETE' });
+  const data = await res.json();
+  if(data.success){ loadData(); alert("تم الحذف"); }
+}
+
+// ====== أول تحميل ======
+loadData();
+</script>
+
+</body>
+</html>

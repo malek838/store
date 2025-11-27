@@ -1,0 +1,14 @@
+{
+  "products": [
+    {
+      "id": 1,
+      "name": "منتج تجريبي",
+      "description": "وصف المنتج التجريبي",
+      "price": 100,
+      "discount": 10,
+      "category": "كتب",
+      "image": ""
+    }
+  ],
+  "whatsApp": "201000000000"
+}
